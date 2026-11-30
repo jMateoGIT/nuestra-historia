@@ -407,7 +407,7 @@ const CONFIG = {
     { tipo:'linea', quien:'el', texto:'Por cierto, que no te he preguntado lo básico…' },
     { tipo:'pregunta', turno:'ella', quienPregunta:'el', textoPregunta:'¿De dónde sois cada uno? A ver si lo adivinas.', pregunta:'¿De dónde es cada uno?',
       opciones:['Zaragoza','Soria','Sevilla','Todos los anteriores'], correctas:[3],
-      bien:'Exacto: tú de Zaragoza, yo de Sevilla… y Soria. Soria siempre está, aunque nadie la vea.', mal:'Casi… pero falta gente en esa respuesta 😏' },
+      bien:'Exacto: tú de Zaragoza, yo de Sevilla… y lo de Soria ya me lo contarás otro día. 😏', mal:'Casi… pero falta gente en esa respuesta 😏' },
     { tipo:'pregunta', turno:'ella', quienPregunta:'el', textoPregunta:'¿Qué estás bebiendo? ¿Te traigo otra?', pregunta:'¿Qué estabas bebiendo?',
       opciones:['Cerveza','Gin-tonic de pepino','Agua con gas y limón','Kalimotxo'], correctas:[0],
       bien:'¡Cerveza! Mira, ya tenemos algo en común 🍺', mal:'¿Eso? Pues yo juraría que era una caña…' },
@@ -758,15 +758,14 @@ function peloDetras(p, ids){
   const h=p.colorPelo;
   switch(p.pelo){
     case 'rizosLargo': {
-      let s=S('M100 24 C44 22 22 66 24 124 C26 170 16 214 34 250 L166 250 C184 214 174 170 176 124 C178 66 156 22 100 24Z', h);
-      const L=[], R=[]; let k=3;
-      const rnd=()=>{ k=(k*9301+49297)%233280; return k/233280; };
-      for(let y=58;y<=244;y+=17){ const w=Math.sin((y-40)/210*Math.PI)*12; L.push([26-w+rnd()*8-4, y, 12+rnd()*6]); R.push([174+w+rnd()*8-4, y+5, 12+rnd()*6]); }
-      for(let x=38;x<=162;x+=17) L.push([x,248+rnd()*8,11+rnd()*5]);
-      s+=curls(L.concat(R),h,2.2);
-      // tirabuzones en espiral dentro de la melena
+      // una sola melena voluminosa (sin mechones separados) con borde ondulado
+      const pts=[[100,20],[126,22],[150,32],[168,50],[178,74],[182,100],[184,128],[186,156],[190,184],[190,212],[184,238],[170,256],[148,264],[124,266],[100,266],[76,266],[52,264],[30,256],[16,238],[10,212],[10,184],[14,156],[16,128],[18,100],[22,74],[32,50],[50,32],[74,22]];
+      let d=`M${pts[0][0]} ${pts[0][1]}`;
+      for(let i=1;i<=pts.length;i++){ const p0=pts[i-1], p1=pts[i%pts.length]; const mx=(p0[0]+p1[0])/2, my=(p0[1]+p1[1])/2, dx=p1[0]-p0[0], dy=p1[1]-p0[1], L=Math.hypot(dx,dy)||1, k=9; d+=` Q${(mx+dy/L*k).toFixed(1)} ${(my-dx/L*k).toFixed(1)} ${p1[0]} ${p1[1]}`; }
+      let s=S(d+'Z', h, 2.8);
       const hi=shade(h,.3); let w='';
-      for(const x0 of [36,50,150,164]) w+=`<path d="M${x0} 120 q-6 10 0 20 t0 20 t0 20 t0 20 t0 20" fill="none" stroke="${hi}" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`;
+      // rizos en espiral dentro de la melena
+      for(const [x0,y0] of [[30,120],[24,170],[36,214],[60,240],[170,120],[176,170],[164,214],[140,240],[22,92],[178,92]]) w+=`<path d="M${x0} ${y0} q-5 6 0 12 q5 6 0 12 q-5 6 0 12" fill="none" stroke="${hi}" stroke-width="2.2" stroke-linecap="round" opacity=".55"/>`;
       return s+w;
     }
     case 'lisoLargo': {
@@ -797,16 +796,14 @@ function peloDelante(p, ids){
       return s;
     }
     case 'rizosLargo': {
-      let s=S('M100 40 C76 36 48 52 40 104 C38 120 44 132 46 140 C48 116 58 84 76 66 C86 56 96 48 100 46 C104 48 114 56 124 66 C142 84 152 116 154 140 C156 132 162 120 160 104 C152 52 124 36 100 40Z', h);
+      const hi=shade(h,.3);
+      // relleno sin contorno (se funde con la melena) + contorno solo del lado de la cara
+      let s=`<path d="M100 44 C78 38 54 50 46 80 C40 104 42 132 48 156 C52 172 46 186 36 196 L20 196 L16 120 L26 60 L60 28 L100 22 L140 28 L174 60 L184 120 L180 196 L164 196 C154 186 148 172 152 156 C158 132 160 104 154 80 C146 50 122 38 100 44Z" fill="${h}"/>`;
+      s+=`<path d="M36 196 C46 186 52 172 48 156 C42 132 40 104 46 80 C54 50 78 38 100 44 C122 38 146 50 154 80 C160 104 158 132 152 156 C148 172 154 186 164 196" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`;
       // raya al medio
-      s+=`<path d="M100 42 L100 52" stroke="${shade(h,-.4)}" stroke-width="2"/>`;
-      // mechones rizados que caen por delante de los hombros
-      const L=[[45,126,12],[39,146,14],[46,166,12.5],[40,186,14],[47,206,12],[42,226,12.5],[48,242,10]];
-      const R=[[155,130,13],[162,150,12.5],[154,170,14],[161,191,12],[153,210,13.5],[159,230,11.5],[152,244,10]];
-      s+=curls(L.concat(R),h,2.2);
-      s+=curls([[56,64,11],[72,50,12.5],[88,43,9],[113,43,9],[128,50,12.5],[144,64,11]],h,2.2);
-      // reflejos de espiral
-      s+=`<g fill="none" stroke="${hi}" stroke-width="2" stroke-linecap="round" opacity=".7"><path d="M52 84 q6 -10 12 0 q6 10 12 0"/><path d="M124 76 q6 -10 12 0 q6 10 12 0"/></g>`;
+      s+=`<path d="M100 26 L100 46" stroke="${shade(h,-.4)}" stroke-width="2.2"/>`;
+      // ondas y espirales
+      s+=`<g fill="none" stroke="${hi}" stroke-width="2.2" stroke-linecap="round" opacity=".65"><path d="M66 46 q8 -6 14 2 q6 8 14 0"/><path d="M106 48 q8 -8 14 0 q6 8 14 2"/><path d="M38 110 q6 6 0 12 q-6 6 0 12 q6 6 0 12"/><path d="M162 110 q-6 6 0 12 q6 6 0 12 q-6 6 0 12"/><path d="M40 160 q6 6 0 12 q-6 6 0 12"/><path d="M160 160 q-6 6 0 12 q6 6 0 12"/></g>`;
       return s;
     }
     case 'lisoLargo': {
