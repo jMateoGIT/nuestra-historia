@@ -333,8 +333,8 @@ const CONFIG = {
      pelo: rizosCorto | rizosLargo | lisoLargo | tupe | rapado | media | coleta | calvo | rizoCortoMujer | corto | moño
      piel / colorPelo / ojos: colores CSS */
   personajes: {
-    andrea:   { nombre:'Andrea', piel:'#f3cfb3', colorPelo:'#2a1913', puntas:null, pelo:'rizosLargo', ojos:'#3b2416', cejas:'arqueadas', aros:true, coletero:true, labios:'#c9616a' },
-    jesus:    { nombre:'Jesús', piel:'#f1cdb1', colorPelo:'#33231a', pelo:'rizosCorto', ojos:'#6f8a5c', cejas:'rectas', barba:0.32 },
+    andrea:   { nombre:'Andrea', piel:'#f3cfb3', colorPelo:'#2a1913', puntas:null, pelo:'rizosLargo', ojos:'#3b2416', cejas:'arqueadas', aros:true, coletero:true, labios:'#c9616a', frente:'baja', sonrisa:'grande', cara:'ovalada', ojosForma:'almendra' },
+    jesus:    { nombre:'Jesús', piel:'#f1cdb1', colorPelo:'#33231a', pelo:'rizosCorto', ojos:'#6f8a5c', cejas:'rectas', barba:0.32, cara:'ovalada', nariz:'marcada', sonrisa:'cerrada' },
     jorge:    { nombre:'Jorge', piel:'#f2d2bb', colorPelo:'#241915', pelo:'tupe', ojos:'#7f9bb0', cejas:'gruesas', barba:0.25 },
     cristina: { nombre:'Cristina', piel:'#efc6a4', colorPelo:'#3a2419', puntas:'#a8774f', pelo:'lisoLargo', ojos:'#3a2416', cejas:'arqueadas', aros:true, tatuaje:true, labios:'#d8606a' },
     elena:    { nombre:'Elena', piel:'#eec39f', colorPelo:'#251812', pelo:'lisoLargo', ojos:'#3a2416', cejas:'arqueadas', tatuajes:true, embarazada:true, aros:true, labios:'#c9616a' },
@@ -798,10 +798,10 @@ function peloDelante(p, ids){
     case 'rizosLargo': {
       const hi=shade(h,.3);
       // relleno sin contorno (se funde con la melena) + contorno solo del lado de la cara
-      let s=`<path d="M100 44 C78 38 54 50 46 80 C40 104 42 132 48 156 C52 172 46 186 36 196 L20 196 L16 120 L26 60 L60 28 L100 22 L140 28 L174 60 L184 120 L180 196 L164 196 C154 186 148 172 152 156 C158 132 160 104 154 80 C146 50 122 38 100 44Z" fill="${h}"/>`;
-      s+=`<path d="M36 196 C46 186 52 172 48 156 C42 132 40 104 46 80 C54 50 78 38 100 44 C122 38 146 50 154 80 C160 104 158 132 152 156 C148 172 154 186 164 196" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`;
+      let s=`<path d="${p.frente==='baja'?'M100 58 C80 54 58 62 50 86 C44 106 44 132 48 156':'M100 44 C78 38 54 50 46 80 C40 104 42 132 48 156'} C52 172 46 186 36 196 L20 196 L16 120 L26 60 L60 28 L100 22 L140 28 L174 60 L184 120 L180 196 L164 196 C154 186 148 172 152 156 ${p.frente==='baja'?'C156 132 156 106 150 86 C142 62 120 54 100 58Z':'C158 132 160 104 154 80 C146 50 122 38 100 44Z'}" fill="${h}"/>`;
+      s+=`<path d="M36 196 C46 186 52 172 48 156 ${p.frente==='baja'?'C44 132 44 106 50 86 C58 62 80 54 100 58 C120 54 142 62 150 86 C156 106 156 132 152 156':'C42 132 40 104 46 80 C54 50 78 38 100 44 C122 38 146 50 154 80 C160 104 158 132 152 156'} C148 172 154 186 164 196" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`;
       // raya al medio
-      s+=`<path d="M100 26 L100 46" stroke="${shade(h,-.4)}" stroke-width="2.2"/>`;
+      s+=`<path d="M100 26 L100 ${p.frente==='baja'?60:46}" stroke="${shade(h,-.4)}" stroke-width="2.2"/>`;
       // ondas y espirales
       s+=`<g fill="none" stroke="${hi}" stroke-width="2.2" stroke-linecap="round" opacity=".65"><path d="M66 46 q8 -6 14 2 q6 8 14 0"/><path d="M106 48 q8 -8 14 0 q6 8 14 2"/><path d="M38 110 q6 6 0 12 q-6 6 0 12 q6 6 0 12"/><path d="M162 110 q-6 6 0 12 q6 6 0 12 q-6 6 0 12"/><path d="M40 160 q6 6 0 12 q-6 6 0 12"/><path d="M160 160 q-6 6 0 12 q6 6 0 12"/></g>`;
       return s;
@@ -847,7 +847,8 @@ function cara(p, expr, o){
   }
   if(p.bigote) s+=`<path d="M80 130 C88 122 98 126 100 128 C102 126 112 122 120 130 C112 134 104 132 100 130 C96 132 88 134 80 130Z" fill="${p.colorPelo}" stroke="${INK}" stroke-width="2"/>`;
   // ojos
-  const openEye=(x,sc=1,look=0)=>`<ellipse cx="${x}" cy="${ey}" rx="${8*sc}" ry="${10.5*sc}" fill="#fff" stroke="${INK}" stroke-width="2.2"/><ellipse cx="${x+look*1.5}" cy="${ey+1-(look===9?4:0)}" rx="${6*sc}" ry="${8*sc}" fill="${eyeC}"/><ellipse cx="${x+look*1.5}" cy="${ey+1-(look===9?4:0)}" rx="${3.4*sc}" ry="${4.6*sc}" fill="#1a110d"/><circle cx="${x+2.5}" cy="${ey-3}" r="${2.6*sc}" fill="#fff"/><circle cx="${x-2.5}" cy="${ey+4}" r="1.1" fill="#fff"/>`;
+  const alm=p.ojosForma==='almendra';
+  const openEye=(x,sc=1,look=0)=>{ if(alm) sc*=1.18; return (alm?`<path d="M${x-10*sc} ${ey+1} Q${x} ${ey-15*sc} ${x+10*sc} ${ey-1} Q${x} ${ey+13*sc} ${x-10*sc} ${ey+1}Z" fill="#fff" stroke="${INK}" stroke-width="2"/>`:`<ellipse cx="${x}" cy="${ey}" rx="${8*sc}" ry="${10.5*sc}" fill="#fff" stroke="${INK}" stroke-width="2.2"/>`)+(alm?`<clipPath id="ce${x}${_uid}"><path d="M${x-10*sc} ${ey+1} Q${x} ${ey-15*sc} ${x+10*sc} ${ey-1} Q${x} ${ey+13*sc} ${x-10*sc} ${ey+1}Z"/></clipPath><g clip-path="url(#ce${x}${_uid})">`:'<g>')+`<ellipse cx="${x+look*1.5}" cy="${ey+1-(look===9?4:0)}" rx="${6*sc}" ry="${8*sc}" fill="${eyeC}"/><ellipse cx="${x+look*1.5}" cy="${ey+1-(look===9?4:0)}" rx="${3.4*sc}" ry="${4.6*sc}" fill="#1a110d"/><circle cx="${x+2.5}" cy="${ey-3}" r="${2.6*sc}" fill="#fff"/><circle cx="${x-2.5}" cy="${ey+4}" r="1.1" fill="#fff"/></g>`+(alm?`<path d="M${x-11*sc} ${ey+1} Q${x} ${ey-16*sc} ${x+11*sc} ${ey-2}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`:''); };
   const lashes = p.aros||p.labios ? `<path d="M${lx-9} ${ey-7} l-5 -3 M${rx+9} ${ey-7} l5 -3" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>` : '';
   const closedArc=(x,up)=> up? `<path d="M${x-9} ${ey+2} Q${x} ${ey-9} ${x+9} ${ey+2}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>` : `<path d="M${x-9} ${ey-2} Q${x} ${ey+8} ${x+9} ${ey-2}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`;
   let eyes='', blink=true;
@@ -876,15 +877,19 @@ function cara(p, expr, o){
   else { bl=`M${lx-11} ${ey-19} L${lx+10} ${ey-20}`; br=`M${rx-10} ${ey-20} L${rx+11} ${ey-19}`; }
   if(expr!=='pepinos') s+=`<path d="${bl}" stroke="${p.colorPelo==='#8f8a86'?'#5a5350':shade(p.colorPelo,-.2)}" stroke-width="${thick}" fill="none" stroke-linecap="round"/><path d="${br}" stroke="${p.colorPelo==='#8f8a86'?'#5a5350':shade(p.colorPelo,-.2)}" stroke-width="${thick}" fill="none" stroke-linecap="round"/>`;
   // nariz
-  s+=`<path d="M98 119 Q101 123 104 120" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`;
+  s+= p.nariz==='marcada' ? `<path d="M100 111 Q97 118 96 121 Q99 125 105 122" fill="none" stroke="${INK}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>` : `<path d="M98 119 Q101 123 104 120" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>`;
   // boca
   const lip=p.labios||'#b5544f';
   const teethSmile=`<path d="M82 129 Q100 152 118 129 Z" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M84 130 L116 130 L113 136 L87 136Z" fill="#fff"/><path d="M90 143 Q100 148 110 143" fill="none" stroke="#e07a7a" stroke-width="3"/>`;
+  const grande=p.sonrisa==='grande';
+  const sonrisaGrande=`<path d="M72 126 Q100 166 128 126 Q100 134 72 126Z" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M74 127 Q100 135 126 127 L122 136 Q100 143 78 136Z" fill="#fff"/><path d="M100 134 V141 M90 133 V140 M110 133 V140" stroke="#e8e0d8" stroke-width="1.2"/><path d="M86 150 Q100 156 114 150" fill="none" stroke="#e07a7a" stroke-width="3.4"/><path d="M70 124 q-3 3 -1 7 M130 124 q3 3 1 7" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const risaGrande=`<path d="M70 124 Q100 172 130 124 Q100 132 70 124Z" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M72 125 Q100 133 128 125 L124 134 Q100 141 76 134Z" fill="#fff"/><path d="M86 156 Q100 163 114 156" fill="none" stroke="#e07a7a" stroke-width="4"/>`;
+  const cerrada=`<path d="M82 130 Q100 146 118 130" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M80 127 q-2 3 0 6 M120 127 q2 3 0 6" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
   let m='';
   switch(expr){
     case 'neutra': m = p.labios? `<path d="M88 132 Q100 140 112 132" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>` : `<path d="M90 133 Q100 139 110 133" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`; break;
-    case 'feliz': case 'feliz2': case 'mirarDerecha': m = (p.labios||p.dientes)? teethSmile : `<path d="M84 130 Q100 148 116 130" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M86 131 L114 131 L112 135 L88 135Z" fill="#fff"/>`; break;
-    case 'risa': m=`<path d="M80 127 Q100 162 120 127 Z" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M82 128 L118 128 L115 134 L85 134Z" fill="#fff"/><path d="M90 148 Q100 154 110 148" fill="none" stroke="#e07a7a" stroke-width="4"/>`; break;
+    case 'feliz': case 'feliz2': case 'mirarDerecha': m = grande? sonrisaGrande : p.sonrisa==='cerrada'? cerrada : (p.labios||p.dientes)? teethSmile : `<path d="M84 130 Q100 148 116 130" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M86 131 L114 131 L112 135 L88 135Z" fill="#fff"/>`; break;
+    case 'risa': m= grande? risaGrande : `<path d="M80 127 Q100 162 120 127 Z" fill="#7a2a2a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M82 128 L118 128 L115 134 L85 134Z" fill="#fff"/><path d="M90 148 Q100 154 110 148" fill="none" stroke="#e07a7a" stroke-width="4"/>`; break;
     case 'enamorada': m=`<path d="M86 131 Q100 146 114 131" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`; break;
     case 'nerviosa': m=`<path d="M86 136 q4 -5 7 0 t7 0 t7 0 t7 0" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`; break;
     case 'triste': m=`<path d="M88 140 Q100 130 112 140" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`; break;
@@ -1098,7 +1103,7 @@ function personaje(clave, o={}){
     // orejas
     `<ellipse cx="41" cy="108" rx="9" ry="12" fill="${p.piel}" stroke="${INK}" stroke-width="2.6"/><ellipse cx="159" cy="108" rx="9" ry="12" fill="${p.piel}" stroke="${INK}" stroke-width="2.6"/>` +
     // cara
-    S('M40 98 C40 52 68 38 100 38 C132 38 160 52 160 98 C160 136 136 160 100 160 C64 160 40 136 40 98Z', p.piel, 3) +
+    S(p.cara==='ovalada' ? 'M41 96 C41 50 68 38 100 38 C132 38 159 50 159 96 C159 130 140 164 100 166 C60 164 41 130 41 96Z' : 'M40 98 C40 52 68 38 100 38 C132 38 160 52 160 98 C160 136 136 160 100 160 C64 160 40 136 40 98Z', p.piel, 3) +
     cara(p, expr, o) +
     (o.gorro==='lana'||o.gorro==='gorra'||o.gorro==='turbante' ? '' : peloDelante(p, ids)) +
     cabeza(p, Object.assign({}, o, {gorro: o.gorro || (ropa.gorra?'gorra':null)})) +
