@@ -516,7 +516,12 @@ const CONFIG = {
     lineas:['🏡  Alojamiento','🍽️  Comida en Alquézar','🍷  Cata de vinos en ENATE'],
     para:'Válido para: Andrea y Jesús · Con todo mi amor',
     porcentajeRascar: 0.6,
+    // Fines de semana que puede elegir (de viernes a domingo). Cambia 'desde'/'hasta' o añade viernes a 'excluir' (formato AAAA-MM-DD).
+    finde: { desde:'2026-12-11', hasta:'2027-06-25', excluir:[] },
   },
+  /* Final: aparece su hermana con el bebé */
+  finalElena: ['¡Felicidades, hermana! 🎂', 'Este peque también quiere venir a felicitar a su tita.'],
+  finalBebe: '¡Ta-ta! 🎈',
 };
 
 /* Fechas de cada escena y valor de referencia de la barra (en el orden del juego) */
@@ -733,6 +738,7 @@ const ROPA = {
   mapi:     { top:'jersey', c:'#ef7f6b', bottom:'vaqueros', b:'#3d5878', b2:'#33506f', shoes:'botines', sc:'#3b2b26' },
   alejandra:{ top:'vestido', c:'#2f3f5c', dots:'#e9c25b', shoes:'botines', sc:'#1f1d22' },
   mama2:    { top:'camisa', c:'#e9c25b', c2:'#c9a020', bottom:'pantalon', b:'#3a3550', shoes:'zapatos', sc:'#3b2b26' },
+  abrigoElena:{ top:'abrigo', c:'#9fbf98', scarf:'#f2a3b5', bottom:'vaqueros', b:'#3d5878', b2:'#33506f', shoes:'botas', sc:'#3b2b26' },
   padelElla:{ top:'tirantes', c:'#fbfbf6', bottom:'faldaPlisada', b:'#2f3f5c', shoes:'deportivas', sc:'#fff' },
   padelEl:  { top:'camiseta', c:'#5f8fc6', bottom:'shorts', b:'#2d2f3a', shoes:'deportivas', sc:'#fff' },
   padelMapi:{ top:'tirantes', c:'#f2a3b5', bottom:'shorts', b:'#1f1d22', shoes:'deportivas', sc:'#fff' },
@@ -1182,7 +1188,7 @@ function html(str){ const t=document.createElement('template'); t.innerHTML=str.
 
 /* ---------- Estado + guardado ---------- */
 const G = { token:0, escena:0, amor:0, roto:false, tirita:false, outfit:null, fallos:{}, facil:{} };
-function guardar(){ try{ localStorage.setItem(CONFIG.claveGuardado, JSON.stringify({escena:G.escena, amor:G.amor, outfit:G.outfit})); }catch(e){} }
+function guardar(){ try{ localStorage.setItem(CONFIG.claveGuardado, JSON.stringify({escena:G.escena, amor:G.amor, outfit:G.outfit, finde:G.finde||null})); }catch(e){} }
 function cargar(){ try{ return JSON.parse(localStorage.getItem(CONFIG.claveGuardado)||'null'); }catch(e){ return null; } }
 function borrarGuardado(){ try{ localStorage.removeItem(CONFIG.claveGuardado); }catch(e){} }
 
@@ -1658,7 +1664,7 @@ RUN.portada = async () => {
   return new Promise(res=>{
     const b1=html(`<button class="btn big">${saved&&saved.escena>0?'Empezar de cero':'Empezar ♥'}</button>`);
     b1.onclick=()=>{ SND.init(); SND.playMusic('suave'); borrarGuardado(); G.outfit=null; setAmor(0); $('#hud').classList.remove('hudHidden'); terminar(); res(); };
-    if(saved&&saved.escena>0){ const b2=html(`<button class="btn big green">Continuar ➜</button>`); b2.onclick=()=>{ SND.init(); SND.playMusic('suave'); G.outfit=saved.outfit; setAmor(SCENES[saved.escena-1]?SCENES[saved.escena-1].ref:0); $('#hud').classList.remove('hudHidden'); irA(saved.escena); res(); }; row.appendChild(b2); b1.classList.add('alt'); b1.style.fontSize='24px'; }
+    if(saved&&saved.escena>0){ const b2=html(`<button class="btn big green">Continuar ➜</button>`); b2.onclick=()=>{ SND.init(); SND.playMusic('suave'); G.outfit=saved.outfit; G.finde=saved.finde||null; setAmor(SCENES[saved.escena-1]?SCENES[saved.escena-1].ref:0); $('#hud').classList.remove('hudHidden'); irA(saved.escena); res(); }; row.appendChild(b2); b1.classList.add('alt'); b1.style.fontSize='24px'; }
     row.prepend(b1);
   });
 };
@@ -3028,6 +3034,79 @@ function jugarSeries(an, je){
   });
 }
 
+
+/* ---------- Fines de semana elegibles ---------- */
+const MESES_ES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function findesDisponibles(){
+  // fines de semana de viernes a domingo
+  const f=CONFIG.vale.finde||{}; const a=new Date((f.desde||'2026-12-11')+'T12:00:00'), b=new Date((f.hasta||'2027-06-25')+'T12:00:00');
+  while(a.getDay()!==5) a.setDate(a.getDate()+1);
+  const out=[]; const ex=new Set(f.excluir||[]);
+  for(const d=new Date(a); d<=b; d.setDate(d.getDate()+7)){
+    const iso=d.toISOString().slice(0,10); if(ex.has(iso)) continue;
+    const dom=new Date(d); dom.setDate(dom.getDate()+2);
+    out.push({ iso, vie:d.getDate(), dom:dom.getDate(), mes:d.getMonth(), mesDom:dom.getMonth(), anio:d.getFullYear(), anioDom:dom.getFullYear() });
+  }
+  return out;
+}
+function textoFinde(w, corto=false){
+  if(!w || w.vie==null) return '';
+  if(corto) return w.mes===w.mesDom? `Vie ${w.vie} – Dom ${w.dom}` : `Vie ${w.vie} – Dom ${w.dom} ${MESES_ES[w.mesDom].slice(0,3)}.`;
+  if(w.mes===w.mesDom) return `del ${w.vie} al ${w.dom} de ${MESES_ES[w.mes]} de ${w.anioDom}`;
+  if(w.anio===w.anioDom) return `del ${w.vie} de ${MESES_ES[w.mes]} al ${w.dom} de ${MESES_ES[w.mesDom]} de ${w.anioDom}`;
+  return `del ${w.vie} de ${MESES_ES[w.mes]} de ${w.anio} al ${w.dom} de ${MESES_ES[w.mesDom]} de ${w.anioDom}`;
+}
+/* Bebé gateando (SVG) */
+const BEBE = () => `<svg viewBox="0 0 130 96" style="width:100%;height:100%;overflow:visible"><g filter="url(#stk)">
+  <path d="M30 66 C22 72 18 82 26 86 L44 86 C46 80 42 72 36 68Z" fill="#f6dcc6" stroke="${INK}" stroke-width="2.6"/>
+  <ellipse cx="54" cy="58" rx="32" ry="20" fill="#bfe0ff" stroke="${INK}" stroke-width="2.8"/>
+  <path d="M34 50 q8 -8 18 -6 M44 66 q10 4 22 0" stroke="#fff" stroke-width="2.4" fill="none" opacity=".7"/>
+  <path d="M70 68 L72 86 L84 86 L80 66Z" fill="#bfe0ff" stroke="${INK}" stroke-width="2.6"/><ellipse cx="80" cy="87" rx="7" ry="4" fill="#f6dcc6" stroke="${INK}" stroke-width="2.2"/>
+  <circle cx="94" cy="40" r="25" fill="#f6dcc6" stroke="${INK}" stroke-width="2.8"/>
+  <path d="M86 16 C92 8 104 10 102 20 C98 14 92 16 90 20" fill="#251812" stroke="${INK}" stroke-width="2"/>
+  <circle cx="100" cy="38" r="3.2" fill="${INK}"/><circle cx="101" cy="37" r="1" fill="#fff"/><circle cx="86" cy="38" r="3" fill="${INK}"/>
+  <path d="M88 50 Q95 57 102 50" fill="#7a2a2a" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="82" cy="47" rx="5" ry="3" fill="#f08a8a" opacity=".6"/><ellipse cx="108" cy="46" rx="5" ry="3" fill="#f08a8a" opacity=".6"/>
+  <ellipse cx="68" cy="42" rx="5" ry="6" fill="#f6dcc6" stroke="${INK}" stroke-width="2"/>
+</g></svg>`;
+/* Selector de fin de semana: devuelve el finde elegido */
+function elegirFinde(host){
+  const t=G.token;
+  return new Promise(res=>{
+    const lista=findesDisponibles();
+    const meses=[...new Set(lista.map(w=>w.anio*12+w.mes))];
+    if(G.finde && G.finde.vie==null) G.finde=null;
+    let idx=0; if(G.finde){ const k=meses.indexOf(G.finde.anio*12+G.finde.mes); if(k>=0) idx=k; }
+    let sel=G.finde? lista.find(w=>w.iso===G.finde.iso)||null : null;
+    const ov=html(`<div class="overlay" style="z-index:72;background:rgba(40,28,22,.72)"><div class="card" style="max-width:420px;transform:rotate(-.8deg)"><div class="tape t2" style="top:-12px;left:50%;transform:translateX(-50%) rotate(-3deg)"></div>
+      <div style="font-size:44px;line-height:1">🗓️</div><h2 style="font-size:34px">Antes de nada…</h2><p style="margin:2px 0 10px;font-size:23px">¿Qué fin de semana quieres para tu regalo?</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><button class="iconBtn prev">◀</button><b class="mes" style="font-size:28px"></b><button class="iconBtn next">▶</button></div>
+      <div class="choices fins" style="grid-template-columns:1fr 1fr;min-height:128px"></div>
+      <p class="elegido" style="font-size:22px;margin:6px 0 10px;min-height:26px"></p>
+      <div class="rowBtns"><button class="btn green ok" disabled>¡Este finde! ✔</button></div></div></div>`);
+    (host||C.el).appendChild(ov);
+    const box=$('.fins',ov), mesEl=$('.mes',ov), okB=$('.ok',ov), eleg=$('.elegido',ov);
+    const cols=['#fff38a','#ffc4d6','#c8f0c0','#bfe0ff','#ffd8a8'];
+    function pinta(){
+      const m=meses[idx], y=Math.floor(m/12), mo=m%12;
+      mesEl.textContent=`${MESES_ES[mo][0].toUpperCase()+MESES_ES[mo].slice(1)} ${y}`;
+      $('.prev',ov).disabled=idx===0; $('.next',ov).disabled=idx===meses.length-1;
+      $('.prev',ov).style.opacity=idx===0?.35:1; $('.next',ov).style.opacity=idx===meses.length-1?.35:1;
+      box.innerHTML='';
+      lista.filter(w=>w.anio*12+w.mes===m).forEach((w,k)=>{
+        const b=html(`<button class="postit ${sel&&sel.iso===w.iso?'sel':''}" style="--c:${cols[k%cols.length]};--r:${(k%2?1.5:-1.5)}deg">${textoFinde(w,true)}</button>`);
+        b.onclick=()=>{ if(!viva(t)) return; sel=w; SND.pop(); pinta(); };
+        box.appendChild(b);
+      });
+      okB.disabled=!sel; eleg.innerHTML = sel? `Has elegido: <b>${textoFinde(sel)}</b>` : '&nbsp;';
+    }
+    $('.prev',ov).onclick=()=>{ if(idx>0){ idx--; SND.tick(); pinta(); } };
+    $('.next',ov).onclick=()=>{ if(idx<meses.length-1){ idx++; SND.tick(); pinta(); } };
+    okB.onclick=()=>{ if(!sel) return; G.finde=sel; guardar(); SND.chime(); ov.remove(); res(sel); };
+    pinta();
+  });
+}
+
 /* ---------- 26. FINAL: 2 DE DICIEMBRE DE 2026 ---------- */
 function dibujarVale(cv){
   const W=1200, H=800; cv.width=W; cv.height=H; const c=cv.getContext('2d');
@@ -3046,7 +3125,7 @@ function dibujarVale(cv){
   c.fillStyle='#6b3a7a'; for(let k=0;k<26;k++){ const x=130+k*18, y=base-60-Math.sin(k/26*Math.PI)*70+((k*7)%5)*4; for(let g=0;g<4;g++){ c.beginPath(); c.arc(x+(g%2)*7,y+Math.floor(g/2)*7,4,0,7); c.fill(); } }
   c.restore();
   // roca (escalada para que no pise el texto)
-  c.save(); c.translate(0,base); c.scale(1,.62); c.translate(0,-base);
+  c.save(); c.translate(0,base); c.scale(1,.5); c.translate(0,-base);
   c.fillStyle='#d8b98a'; c.strokeStyle='#3b2b26'; c.lineWidth=4; c.beginPath(); c.moveTo(640,base); c.lineTo(680,base-150); c.lineTo(760,base-190); c.lineTo(900,base-200); c.lineTo(1000,base-170); c.lineTo(1090,base-120); c.lineTo(1130,base); c.closePath(); c.fill(); c.stroke();
   c.strokeStyle='rgba(59,43,38,.35)'; c.lineWidth=3; for(let k=0;k<5;k++){ c.beginPath(); c.moveTo(700+k*80,base-140+k*6); c.lineTo(720+k*80,base-20); c.stroke(); }
   // casitas
@@ -3060,8 +3139,9 @@ function dibujarVale(cv){
   c.textAlign='center'; c.fillStyle='#3b2b26';
   c.font='700 120px Caveat, cursive'; c.fillText(CONFIG.vale.titulo, W/2, 175);
   c.strokeStyle=gold; c.lineWidth=5; c.beginPath(); c.moveTo(W/2-230,198); c.quadraticCurveTo(W/2,214,W/2+230,198); c.stroke();
-  c.font='700 60px Caveat, cursive'; CONFIG.vale.lineas.forEach((l,k)=>c.fillText(l, W/2, 282+k*70));
-  c.font='italic 600 30px Nunito, sans-serif'; c.fillStyle='#6b5548'; c.fillText(CONFIG.vale.para, W/2, 490);
+  c.font='700 58px Caveat, cursive'; CONFIG.vale.lineas.forEach((l,k)=>c.fillText(l, W/2, 268+k*62));
+  if(G.finde){ c.font='700 50px Caveat, cursive'; c.fillStyle='#a8262f'; c.fillText('♥  Fin de semana '+textoFinde(G.finde)+'  ♥', W/2, 458); c.fillStyle='#3b2b26'; }
+  c.font='italic 600 30px Nunito, sans-serif'; c.fillStyle='#6b5548'; c.fillText(CONFIG.vale.para, W/2, G.finde? 512 : 490);
   // sello de lacre
   const sx=W-170, sy=150; c.fillStyle='#a8262f'; c.beginPath(); for(let k=0;k<=24;k++){ const a=k/24*Math.PI*2, r=62+(k%2?6:-2); c.lineTo(sx+Math.cos(a)*r, sy+Math.sin(a)*r); } c.closePath(); c.fill();
   c.fillStyle='#c23a44'; c.beginPath(); c.arc(sx,sy,46,0,7); c.fill(); c.strokeStyle='#7a1a22'; c.lineWidth=3; c.beginPath(); c.arc(sx,sy,40,0,7); c.stroke();
@@ -3091,6 +3171,22 @@ RUN.final = async () => {
   await new Promise(r=>brindar.onclick=r); brindar.remove();
   an.set({pose:'copa'}); je.set({pose:'copa'}); await je.ir(56,500);
   SND.clink(); FX.chispas(FX.w/2, FX.h*.6, 30);
+  await esperar(900);
+  // aparece su hermana… ya con el bebé
+  const el=actor('elena',{ropa:'abrigoElena',expr:'feliz',pose:'saludo',rasgos:{embarazada:false}},{x:118,y:6,h:42,z:2});
+  await el.ir(79, 1300);
+  const bebe=html(`<div class="prop" style="left:96%;bottom:3%;width:21%;z-index:5;transition:left 2.6s ease-in-out"><div class="inner" style="width:100%;aspect-ratio:130/96;animation:walk .4s ease-in-out infinite"></div></div>`);
+  bebe.firstChild.innerHTML=BEBE(); C.art.appendChild(bebe);
+  an.set({expr:'sorprendida'}); je.set({expr:'risa'});
+  await bocadillo(el, CONFIG.finalElena[0], {ms:2000});
+  // el bebé gatea alrededor de ellos
+  let vueltas=0; const gatear=()=>{ if(!bebe.isConnected) return; const ida=vueltas%2===0; bebe.style.left=ida?'4%':'66%'; bebe.firstChild.style.transform=ida?'scaleX(-1)':''; vueltas++; };
+  gatear(); const gateo=intervalo(gatear, 2700);
+  an.set({expr:'enamorada'});
+  await bocadillo(el, CONFIG.finalElena[1], {ms:2600});
+  bocadillo({el:bebe}, CONFIG.finalBebe, {ms:1800}); SND.kiss();
+  const [bx,by]=centroEnApp(bebe); FX.corazones(bx,by,12);
+  await esperar(2200);
   // la barra llega al 100 % y se convierte en un sobre
   await esperar(500);
   const v0=G.amor; for(let k=1;k<=20;k++){ setAmor(v0+(100-v0)*k/20); await esperar(60); }
@@ -3108,6 +3204,7 @@ RUN.final = async () => {
   await new Promise(r=>sobre.onclick=r);
   hint.remove(); sobre.remove(); SND.zip(); SND.chime();
   limpieza(()=>{ $('#loveWrap').style.opacity=1; });
+  await elegirFinde();
   // rasca y gana
   await document.fonts.ready.catch(()=>{});
   const vista=html(`<div class="overlay" style="z-index:70;background:rgba(40,28,22,.72);flex-direction:column;gap:12px;overflow:auto;justify-content:flex-start;padding-top:24px">
@@ -3134,11 +3231,16 @@ RUN.final = async () => {
   SND.fanfare(); FX.confeti(FX.w/2, FX.h*.3, 160); FX.lluviaConfeti(120);
   let fw=0; intervalo(()=>{ if(fw++<14) FX.fuegos(); }, 650);
   const post=$('.post',vista); post.style.display='flex';
-  post.innerHTML=`<button class="btn big green">Descargar vale ⬇️</button>
+  post.innerHTML=`<div style="color:#fff;font-size:26px;text-align:center;line-height:1.1">♥ Fin de semana ${textoFinde(G.finde)} ♥</div><div class="rowBtns" style="flex-wrap:wrap"><button class="btn big green">Descargar vale ⬇️</button><button class="btn big blue enviar">Mandárselo a ${CONFIG.el} 💌</button></div>
     <div class="card" style="transform:rotate(1deg);max-width:440px;text-align:left;background-color:#fffdf7;background-image:repeating-linear-gradient(#fffdf7 0 31px,#c7dcef 31px 32px)"><div class="tape t2" style="top:-12px;left:50%;transform:translateX(-50%) rotate(-3deg)"></div><p style="font-size:27px;line-height:32px;margin:0">${CONFIG.mensajeFinal}</p><p style="text-align:right;font-size:28px;margin:6px 0 0;font-weight:700">— ${CONFIG.el} ♥</p></div>
     <div style="color:#fff;font-size:24px;text-align:center">Fin. (O mejor: continuará…) ♥</div><button class="btn alt" style="margin-bottom:24px">Volver a jugar 🔁</button>`;
   $('.btn.green',post).onclick=()=>{ SND.pop(); try{ vale.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='vale-regalo-andrea.png'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500); }); }catch(e){ window.open(vale.toDataURL('image/png')); } };
   $('.btn.alt',post).onclick=()=>{ borrarGuardado(); setAmor(0); irA(0); };
+  $('.enviar',post).onclick=()=>{ SND.pop(); const txt=`¡He elegido el fin de semana ${textoFinde(G.finde)}! 🏡🍽️🍷 💕`;
+    vale.toBlob(async b=>{ try{ const f=new File([b],'vale-regalo-andrea.png',{type:'image/png'});
+      if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], text:txt}); return; }
+      if(navigator.share){ await navigator.share({text:txt}); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+      window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }); };
 };
 
 /* =====================================================================
